@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "5anghe.system-monitor",
+  "version": "1.0.0",
+  "codeg": ">=0.62.0",
+  "api": 1,
+  "title": {
+    "en": "System Monitor",
+    "zh-CN": "系统监控"
+  },
+  "description": {
+    "en": "Inspect CPU, memory, disks, processes and listening ports on the Codeg host. Stop processes after confirmation.",
+    "zh-CN": "查看 Codeg 所在机器的资源趋势、磁盘、进程和监听端口，确认后可停止进程。"
+  },
+  "icon": "activity",
+  "runtime": {
+    "node": ">=20",
+    "main": "dist/index.js"
+  },
+  "contributes": {
+    "panels": [
+      {
+        "id": "overview",
+        "title": {
+          "en": "System Monitor",
+          "zh-CN": "系统监控"
+        },
+        "icon": "activity",
+        "placements": [
+          "page",
+          "workspace"
+        ],
+        "nav": {},
+        "ui": "frame",
+        "entry": "ui/main.html"
+      }
+    ],
+    "statusBar": [
+      {
+        "id": "load",
+        "alignment": "right",
+        "popover": "overview"
+      }
+    ]
+  }
+}

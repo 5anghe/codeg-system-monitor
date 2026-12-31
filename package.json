@@ -1,0 +1,37 @@
+{
+  "name": "codeg-system-monitor",
+  "private": true,
+  "description": "Inspect CPU, memory, processes, listening ports and disks in Codeg.",
+  "repository": "github:5anghe/codeg-system-monitor",
+  "engines": { "node": ">=20" },
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "validate": "codeg-cli extension validate dist --official",
+    "dev": "codeg-cli extension dev dist",
+    "pack": "codeg-cli extension pack dist -o codeg-extension.zip",
+    "typecheck": "tsc --noEmit",
+    "test:ui": "npm run build && node test/browser.mjs"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@fontsource-variable/roboto-mono": "6.0.1",
+    "@hugeicons/core-free-icons": "1.2.1",
+    "@hugeicons/react": "1.1.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-resizable-panels": "4.14.7"
+  },
+  "devDependencies": {
+    "@spacering-net/codeg-extension": "1.7.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "~5.8.3"
+  },
+  "version": "1.0.0",
+  "license": "MIT"
+}

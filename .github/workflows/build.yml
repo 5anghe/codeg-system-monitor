@@ -1,0 +1,122 @@
+name: Build and release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check extension identity and release tag
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readFileSync } from 'node:fs'
+          const { id, version } = JSON.parse(readFileSync('codeg-extension.json', 'utf8'))
+          assert.equal(id, '5anghe.system-monitor')
+          if (process.env.GITHUB_REF_TYPE === 'tag') {
+            assert.match(version, /^\d+\.\d+\.\d+$/)
+            assert.equal(process.env.GITHUB_REF_NAME, `v${version}`)
+          }
+          JS
+      - name: Install dependencies and run runtime tests
+        run: |
+          npm ci --no-fund --no-audit
+          npm run typecheck
+          npm test
+      - name: Test the packaged panel in Chromium
+        run: |
+          npx playwright-core install --only-shell chromium
+          npm run test:ui
+      - name: Install Codeg CLI 0.62.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/spacering-net/codeg/releases/download/v0.62.0/codeg-server-linux-x64.tar.gz \
+            --output codeg.tar.gz
+          echo 'd4d77f92a4a7c64cc0b2e8eb7f4bf3e53ee216ee36942d9118a3b1ac7d216ea9  codeg.tar.gz' | sha256sum --check
+          mkdir cli
+          tar -xzf codeg.tar.gz -C cli --strip-components=1 codeg-server-linux-x64/codeg-cli
+          echo "$RUNNER_TEMP/cli" >> "$GITHUB_PATH"
+      - name: Validate, pack and test the extracted archive
+        run: |
+          npm run validate
+          npm run pack
+          sha256sum codeg-extension.zip > codeg-extension.zip.sha256
+          unzip -q codeg-extension.zip -d "$RUNNER_TEMP/unpacked"
+          diff -qr dist "$RUNNER_TEMP/unpacked"
+          codeg-cli extension validate "$RUNNER_TEMP/unpacked" --official
+          MONITOR_PACKAGE="$RUNNER_TEMP/unpacked" node --test test/stdio.test.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: codeg-system-monitor
+          if-no-files-found: error
+          path: |
+            codeg-extension.zip
+            codeg-extension.zip.sha256
+
+  publish:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: codeg-system-monitor
+      - name: Verify the build artifact
+        run: sha256sum --check codeg-extension.zip.sha256
+      - name: Update the installable dist branch
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo 'A newer build has superseded this commit.'
+            exit 0
+          fi
+          gh auth setup-git
+          unzip -q codeg-extension.zip -d package
+          cd package
+          git init -b dist
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          if [[ -n "$(git ls-remote origin refs/heads/dist)" ]]; then
+            git fetch --depth=1 origin refs/heads/dist
+            git reset --soft FETCH_HEAD
+          fi
+          git add --all
+          if ! git diff --cached --quiet; then
+            git commit -m "Build from $GITHUB_SHA"
+            git push origin HEAD:refs/heads/dist
+          fi
+      - name: Publish the tagged version to GitHub Releases
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "System Monitor $GITHUB_REF_NAME" --generate-notes \
+            codeg-extension.zip codeg-extension.zip.sha256
