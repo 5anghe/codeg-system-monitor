@@ -65,17 +65,7 @@ codeg-cli extension install 'github:5anghe/codeg-system-monitor'
 - 扩展的 Node.js 进程以 Codeg 后端的系统账户运行。这个账户的权限决定了它能查看哪些进程、TCP 监听端口和目录，也决定了它能停止哪些进程。
 - 进程列表合并 CPU 占用前 60 名、内存占用前 60 名和持有监听端口的进程，并去除重复项。系统进程总数可能大于列表行数。
 - 停止前会再次核对 PID 与启动时间。扩展会保护 PID 1、自身以及能识别到的上级进程。普通停止和强制停止均需在面板确认。
-
-## 平台兼容性
-
-扩展在 Codeg 后端所在的机器上采集数据，分别使用 Linux 的 `/proc`、Windows PowerShell 和 macOS 系统工具。
-
-| 运行环境 | 验证结果 |
-| --- | --- |
-| Windows 10 · 本机安装的 Codeg 桌面客户端 | 用户实测可用。尚未逐项验证所有功能。 |
-| Linux | 已验证资源采样、端口与进程的对应关系，以及普通停止和强制停止。 |
-| Windows Server 2022 和 2025 · GitHub 托管测试机 | v1.0.0 独立运行时采样成功。通过 Codeg Server 0.62.0 加载后，面板的数据请求在约 20 秒后超时。[查看测试记录](https://github.com/5anghe/codeg-system-monitor/actions/runs/52953819773) |
-| Windows 11、macOS | 尚待实机验证。 |
+- 采集分别使用 Linux 的 `/proc`、macOS 系统工具和 Windows PowerShell。已在 Linux 验证采样和进程控制，macOS 与 Windows 尚待实机验证。
 
 ## 构建和发布
 
