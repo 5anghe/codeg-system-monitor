@@ -65,7 +65,17 @@ The screenshots use [sample data](test/browser.mjs). The panel follows Codeg's l
 - The Node.js extension runs as the operating system account running the Codeg backend. That account determines which processes, listening TCP ports and folders are visible and which processes it can stop.
 - The process list combines the top 60 by CPU, the top 60 by memory and processes with listening ports. Duplicates are removed. The system-wide count can be higher than the number of rows.
 - The extension rechecks the PID and start time before sending a stop request. It protects PID 1, itself and its identified ancestors. The panel asks for confirmation before either stop action.
-- The collectors use Linux `/proc`, macOS system utilities and Windows PowerShell. Sampling and process control have been tested on Linux. macOS and Windows still need on-device verification.
+
+## Platform compatibility
+
+The extension collects data on the machine running the Codeg backend. It uses `/proc` on Linux, Windows PowerShell on Windows and system utilities on macOS.
+
+| Environment | Test results |
+| --- | --- |
+| Windows 10 · Codeg desktop app installed locally | A user confirmed the extension works in this setup. Individual features have not all been verified. |
+| Linux | Resource sampling, TCP port ownership, normal stops and force-stops passed testing. |
+| Windows Server 2022 and 2025 · GitHub-hosted runners | Sampling worked when v1.0.0 ran independently. With Codeg Server 0.62.0, panel requests for monitoring data timed out after about 20 seconds. [Test logs](https://github.com/5anghe/codeg-system-monitor/actions/runs/52953819773) |
+| Windows 11 and macOS | On-device testing is pending. |
 
 ## Build and release
 
