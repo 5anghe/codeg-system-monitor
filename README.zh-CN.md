@@ -11,10 +11,10 @@
 需要 **Codeg 0.62.0 或更高版本**，运行 Codeg 后端的机器上需要 **Node.js 20 或更高版本**。扩展 ID 为 `5anghe.system-monitor`。
 
 1. 打开「Harness → 扩展 → 安装扩展 → 从来源安装」。如果看不到扩展入口，先在「设置 → 通用 → 实验性功能」里启用扩展。
-2. 粘贴下面的来源，安装 `main` 分支最近一次通过检查的构建。
+2. 粘贴下面的来源，安装最新正式版。
 
    ```text
-   github:5anghe/codeg-system-monitor#dist
+   github:5anghe/codeg-system-monitor
    ```
 
 3. 核对扩展 ID 和运行权限后确认。可以从侧栏或工作区打开「系统监控」，也可以点击状态栏的 CPU 和内存摘要打开紧凑视图。
@@ -22,10 +22,10 @@
 已启用命令行访问时，也可以在 Codeg 后端机器上运行以下命令。
 
 ```sh
-codeg-cli extension install 'github:5anghe/codeg-system-monitor#dist'
+codeg-cli extension install 'github:5anghe/codeg-system-monitor'
 ```
 
-首个正式版发布后，使用 `github:5anghe/codeg-system-monitor` 即可安装最新正式版的 `codeg-extension.zip`。离线安装时，先把 ZIP 解压到后端机器上，再把直接包含 `codeg-extension.json` 的目录绝对路径填入安装来源。预构建包无需运行 `npm install`。
+离线安装时，先把 [`codeg-extension.zip`](https://github.com/5anghe/codeg-system-monitor/releases/latest/download/codeg-extension.zip) 解压到后端机器上，再把直接包含 `codeg-extension.json` 的目录绝对路径填入安装来源。预构建包无需运行 `npm install`。要试用 `main` 分支最近一次通过检查的构建，使用 `github:5anghe/codeg-system-monitor#dist`。
 
 > 如果之前加载过 `local.system-monitor`，建议先停用旧版，避免出现两个面板和两组状态栏数字。Codeg 会把不同 ID 识别为两个独立扩展。
 
@@ -83,7 +83,9 @@ npm run pack
 
 两条测试命令都会重新构建 `dist/`。`npm test` 检查扩展运行时，Linux 停止测试只操作测试创建的临时子进程。浏览器测试模拟 Codeg 面板宿主。可通过 `CHROMIUM_PATH` 指定已有浏览器。安装思源黑体或 Noto Sans CJK 等中文字体后，运行 `SHOTS=screenshots npm run test:ui` 即可重新生成中英文截图。
 
-本地开发时，先运行 `npm run build`，再运行 `npm run dev`。[GitHub Actions](.github/workflows/build.yml) 会检查拉取请求和 `main` 分支的推送。`main` 通过检查后，自动更新可安装的 `dist` 分支。发布正式版时，同步更新 `codeg-extension.json`、`package.json` 和锁文件中的版本号，再推送匹配的 `vX.Y.Z` 标签。工作流会将 `codeg-extension.zip` 和 SHA-256 校验文件上传到 GitHub Releases。
+本地开发时，先运行 `npm run build`，再运行 `npm run dev`。[GitHub Actions](.github/workflows/build.yml) 会检查拉取请求和 `main` 分支的推送。`main` 通过检查后，自动更新可安装的 `dist` 分支。
+
+发布时，同步更新 `codeg-extension.json`、`package.json` 和 `package-lock.json` 中的版本号，可在 `docs/releases/vX.Y.Z.md` 中添加发布说明。等 `main` 通过检查后，在该源码提交上创建并推送 `release-vX.Y.Z` 标签。Actions 会在通过测试的安装包提交上创建 `vX.Y.Z` 标签，供 Harness 从标签根目录读取构建文件。GitHub Release 包含 `codeg-extension.zip`、SHA-256 校验文件和对应的源码链接。
 
 ## 来源与许可
 

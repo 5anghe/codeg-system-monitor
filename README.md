@@ -11,10 +11,10 @@ Find the process behind a busy port, see which programs use the most memory, and
 You need **Codeg 0.62.0 or later** and **Node.js 20 or later** on the machine running the Codeg backend. The extension ID is `5anghe.system-monitor`.
 
 1. Open **Harness → Extensions → Install extension → Install from source**. If Extensions is hidden, enable it in **Settings → General → Experimental features**.
-2. Paste the following source for the latest passing build of `main`.
+2. Paste this source to install the latest stable release.
 
    ```text
-   github:5anghe/codeg-system-monitor#dist
+   github:5anghe/codeg-system-monitor
    ```
 
 3. Review the ID and permissions, then confirm. Open **System Monitor** in the sidebar or a workspace. Click the CPU and memory summary in the status bar for a compact view.
@@ -22,10 +22,10 @@ You need **Codeg 0.62.0 or later** and **Node.js 20 or later** on the machine ru
 With CLI access enabled, you can also run this on the Codeg host.
 
 ```sh
-codeg-cli extension install 'github:5anghe/codeg-system-monitor#dist'
+codeg-cli extension install 'github:5anghe/codeg-system-monitor'
 ```
 
-Once a stable release is available, `github:5anghe/codeg-system-monitor` selects its `codeg-extension.zip`. To install offline, extract that ZIP on the host and enter the absolute path of the folder containing `codeg-extension.json`. Prebuilt packages need no `npm install`.
+To install offline, extract [`codeg-extension.zip`](https://github.com/5anghe/codeg-system-monitor/releases/latest/download/codeg-extension.zip) on the host and enter the absolute path of the folder containing `codeg-extension.json`. Prebuilt packages need no `npm install`. To try the latest passing build of `main`, use `github:5anghe/codeg-system-monitor#dist`.
 
 > If you previously loaded `local.system-monitor`, disable the old extension to avoid duplicate panels and status items. Codeg treats the two IDs as separate extensions.
 
@@ -83,7 +83,9 @@ npm run pack
 
 Both test commands rebuild `dist/`. `npm test` checks the extension runtime, including Linux stop requests against disposable child processes. Browser tests use a simulated Codeg frame. Set `CHROMIUM_PATH` to use an existing browser. To regenerate the screenshots, run `SHOTS=screenshots npm run test:ui` with a Chinese font such as Noto Sans CJK installed.
 
-For local development, run `npm run build` and then `npm run dev`. The [workflow](.github/workflows/build.yml) checks pull requests and pushes to `main`. Passing `main` builds update the installable `dist` branch. To publish a stable release, update `version` in `codeg-extension.json`, `package.json` and the lockfile, then push a matching `vX.Y.Z` tag. The workflow publishes `codeg-extension.zip` and its SHA-256 checksum to GitHub Releases.
+For local development, run `npm run build` and then `npm run dev`. The [workflow](.github/workflows/build.yml) checks pull requests and pushes to `main`. Passing `main` builds update the installable `dist` branch.
+
+To publish, update `version` in `codeg-extension.json`, `package.json` and `package-lock.json`. Add optional notes in `docs/releases/vX.Y.Z.md`. Once the changes pass on `main`, tag that source commit `release-vX.Y.Z` and push the tag. Actions creates `vX.Y.Z` on the tested package commit so the Harness importer can read the built files at the tag root. The GitHub Release includes `codeg-extension.zip`, its SHA-256 checksum and a link to the source commit.
 
 ## Credits
 

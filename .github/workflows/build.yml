@@ -5,7 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['release-v*']
   workflow_dispatch:
 
 permissions:
@@ -30,9 +30,12 @@ jobs:
           import { readFileSync } from 'node:fs'
           const { id, version } = JSON.parse(readFileSync('codeg-extension.json', 'utf8'))
           assert.equal(id, '5anghe.system-monitor')
+          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'))
+          assert.equal(lock.version, version)
+          assert.equal(lock.packages[''].version, version)
           if (process.env.GITHUB_REF_TYPE === 'tag') {
             assert.match(version, /^\d+\.\d+\.\d+$/)
-            assert.equal(process.env.GITHUB_REF_NAME, `v${version}`)
+            assert.equal(process.env.GITHUB_REF_NAME, `release-v${version}`)
           }
           JS
       - name: Install dependencies and run runtime tests
@@ -63,6 +66,19 @@ jobs:
           diff -qr dist "$RUNNER_TEMP/unpacked"
           codeg-cli extension validate "$RUNNER_TEMP/unpacked" --official
           MONITOR_PACKAGE="$RUNNER_TEMP/unpacked" node --test test/stdio.test.mjs
+      - name: Prepare release notes
+        if: github.ref_type == 'tag'
+        run: |
+          notes="docs/releases/${GITHUB_REF_NAME#release-}.md"
+          if [[ -s "$notes" ]]; then
+            cp "$notes" release-notes.md
+          else
+            printf 'System Monitor %s\n' "${GITHUB_REF_NAME#release-}" > release-notes.md
+          fi
+          printf '\n[Source / 源码](%s/%s/tree/%s) · [CI](%s/%s/actions/runs/%s)\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_SHA" \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> release-notes.md
+          printf '\n```text\n%s\n```\n' "$(cat codeg-extension.zip.sha256)" >> release-notes.md
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: codeg-system-monitor
@@ -70,6 +86,7 @@ jobs:
           path: |
             codeg-extension.zip
             codeg-extension.zip.sha256
+            release-notes.md
 
   publish:
     needs: build
@@ -79,7 +96,7 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      group: publish-${{ github.ref }}
+      group: publish-dist
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -87,12 +104,15 @@ jobs:
           name: codeg-system-monitor
       - name: Verify the build artifact
         run: sha256sum --check codeg-extension.zip.sha256
-      - name: Update the installable dist branch
-        if: github.ref == 'refs/heads/main'
+      - name: Publish the tested package to dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              echo '::error::Release tags must point at the current main commit.'
+              exit 1
+            fi
             echo 'A newer build has superseded this commit.'
             exit 0
           fi
@@ -112,11 +132,21 @@ jobs:
             git commit -m "Build from $GITHUB_SHA"
             git push origin HEAD:refs/heads/dist
           fi
-      - name: Publish the tagged version to GitHub Releases
+      # The Harness importer reads the tagged tree. The Codeg client downloads the ZIP.
+      - name: Tag the built commit and publish the same ZIP
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "System Monitor $GITHUB_REF_NAME" --generate-notes \
+          tag="${GITHUB_REF_NAME#release-}"
+          build="$(git -C package rev-parse HEAD)"
+          test "v$(jq -r .version package/codeg-extension.json)" = "$tag"
+          mkdir "$RUNNER_TEMP/tagged"
+          git -C package archive HEAD | tar -xf - -C "$RUNNER_TEMP/tagged"
+          diff -qr --exclude=.git package "$RUNNER_TEMP/tagged"
+          git -C package push origin "HEAD:refs/tags/$tag"
+          printf '\n[Package / 安装包](%s/%s/tree/%s)\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$build" >> release-notes.md
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "System Monitor $tag" --notes-file release-notes.md \
             codeg-extension.zip codeg-extension.zip.sha256
