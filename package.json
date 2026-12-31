@@ -1,0 +1,12 @@
+{
+  "name": "codeg-system-monitor",
+  "version": "1.0.0",
+  "files": [
+    "LICENSE",
+    "README.md",
+    "THIRD-PARTY-NOTICES.md",
+    "codeg-extension.json",
+    "dist",
+    "ui"
+  ]
+}
